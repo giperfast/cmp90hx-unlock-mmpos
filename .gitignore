@@ -1,0 +1,13 @@
+.DS_Store
+*.swp
+*.log
+.env
+.env.*
+*.pem
+*.key
+id_*
+*.sock
+/farm-export/
+/private/
+/backups/
+/drivers/**/nvidia*.ko*
