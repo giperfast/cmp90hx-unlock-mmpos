@@ -137,4 +137,4 @@ After both commands succeed, reboot manually.
 
 ## More about the files
 
-- [Modules and SHA-256 checksums](drivers/610.43.03/7.3.7-mmp/README.md)
+- [SHA-256 checksums for both modules](drivers/610.43.03/7.3.7-mmp/SHA256SUMS)

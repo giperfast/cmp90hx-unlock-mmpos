@@ -137,4 +137,4 @@ sudo systemctl daemon-reload
 
 ## Подробнее о файлах
 
-- [Модули и SHA-256](drivers/610.43.03/7.3.7-mmp/README.md)
+- [Контрольные суммы SHA-256 обоих модулей](drivers/610.43.03/7.3.7-mmp/SHA256SUMS)
