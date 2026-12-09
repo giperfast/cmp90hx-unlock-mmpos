@@ -4,18 +4,12 @@
 
 Use these scripts to reinstall an existing pair of modified NVIDIA CMP 90HX modules on x86_64 mmpOS. They expect kernel `7.3.7-mmp`, a working NVIDIA `610.43.03` driver with matching libraries and firmware, the NVIDIA Persistence Daemon unit, and initramfs-tools.
 
-You need your own copies of `nvidia.ko.zst` and `nvidia-uvm.ko.zst` before you can install. This repository provides scripts and the [checksums for the tested pair](drivers/610.43.03/7.3.7-mmp/SHA256SUMS). See the [build notes](patches/README.md) for what we know about the modules and their licenses.
+The [driver directory](drivers/610.43.03/7.3.7-mmp/) contains both modules and their SHA-256 checksums. See the [build notes](patches/README.md) for their origin and license information.
 
 ## Installation
 
 1. Schedule a maintenance window and make sure you can reach a local or out-of-band console after reboot. Use this setup in headless mode. The configuration blacklists automatic loading by alias of `nvidia_modeset` and `nvidia_drm` systemwide. Explicit loading and dependency-driven loading can still use the stock graphics modules.
-2. Place the two modules and their original `SHA256SUMS` under `drivers/610.43.03/7.3.7-mmp/`, or pass the directory that holds them to the installer. Generate the manifest at backup time from a trusted copy, in this order.
-
-   ```bash
-   sha256sum nvidia.ko.zst nvidia-uvm.ko.zst > SHA256SUMS
-   ```
-
-3. Verify the archive and stage the installation. These commands leave the live kernel and service processes running. The check with `--staged` inspects what the next module load would select from disk.
+2. Verify the included archive and stage the installation. These commands leave the live kernel and service processes running. The check with `--staged` inspects what the next module load would select from disk.
 
    ```bash
    bash scripts/verify.sh --archive
@@ -23,7 +17,7 @@ You need your own copies of `nvidia.ko.zst` and `nvidia-uvm.ko.zst` before you c
    bash scripts/verify.sh --staged
    ```
 
-4. Reboot manually in the maintenance window, then run `bash scripts/verify.sh --running`. The current checkout has not been tested on a clean mmpOS installation.
+3. Reboot manually in the maintenance window, then run `bash scripts/verify.sh --running`. The current checkout has not been tested on a clean mmpOS installation.
 
 The installer compares the complete module vermagic with the stock modules, checks the NVIDIA driver version, verifies both checksums and validates the expected module metadata. It saves the selected stock modules, the original initramfs and affected files under `/var/lib/cmp90hx-unlock-mmpos/`. The original module tree and NVIDIA userspace are retained. The modified pair goes under `/lib/modules/7.3.7-mmp/updates/cmp-unlocked/`. Module-specific depmod overrides keep the stock copies available for rollback. The installer rebuilds the current kernel's initramfs so that an earlier copy does not take precedence at boot.
 

@@ -11,3 +11,5 @@ id_*
 /private/
 /backups/
 /drivers/**/nvidia*.ko*
+!/drivers/610.43.03/7.3.7-mmp/nvidia.ko.zst
+!/drivers/610.43.03/7.3.7-mmp/nvidia-uvm.ko.zst
