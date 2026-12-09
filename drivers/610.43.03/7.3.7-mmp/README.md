@@ -15,7 +15,7 @@
 
 Распаковывать `.zst` не нужно. Чтобы проверить скачанные файлы, откройте **корневую папку репозитория** и выполните `bash scripts/verify.sh --archive`. Если увидите `SHA-256 OK`, оба файла совпадают с опубликованными контрольными суммами.
 
-В публичной копии основного модуля убрано имя сборочной машины из строки сборки. Других изменений в распакованном модуле нет. Файл UVM побайтно совпадает с проверенной резервной копией. Публичную пару проверили на диске, без загрузки в ядро. [Заметки о сборке](../../../patches/README.md#русский).
+В публичной копии основного модуля убрано имя сборочной машины из строки сборки. Других изменений в распакованном модуле нет. Файл UVM побайтно совпадает с проверенной резервной копией. Публичную пару проверили на диске, без загрузки в ядро.
 
 ## English
 
@@ -30,4 +30,4 @@ These files come with the repository. Leave them in this folder and follow the [
 
 Leave the `.zst` files compressed. To check your download, open the **top-level repository folder** and run `bash scripts/verify.sh --archive`. If you see `SHA-256 OK`, both files match the published checksums.
 
-The public copy of the main module removes the machine name from the build label. The rest of the decompressed module is unchanged. The UVM file matches the tested backup byte for byte. The public pair was verified on disk and has not been loaded into a running kernel. [Build notes](../../../patches/README.md#english).
+The public copy of the main module removes the machine name from the build label. The rest of the decompressed module is unchanged. The UVM file matches the tested backup byte for byte. The public pair was verified on disk and has not been loaded into a running kernel.

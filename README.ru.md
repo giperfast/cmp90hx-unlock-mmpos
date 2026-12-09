@@ -138,4 +138,3 @@ sudo systemctl daemon-reload
 ## Подробнее о файлах
 
 - [Модули и SHA-256](drivers/610.43.03/7.3.7-mmp/README.md)
-- [Почему сборка рассчитана на вычисления и откуда взялись файлы](patches/README.md#русский)

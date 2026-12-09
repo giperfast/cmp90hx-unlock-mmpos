@@ -138,4 +138,3 @@ After both commands succeed, reboot manually.
 ## More about the files
 
 - [Modules and SHA-256 checksums](drivers/610.43.03/7.3.7-mmp/README.md)
-- [How the modules were built and why this setup is for compute](patches/README.md#english)
