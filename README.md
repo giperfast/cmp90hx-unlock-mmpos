@@ -1,55 +1,141 @@
-# CMP 90HX on mmpOS
+# CMP 90HX on mmpOS — step-by-step setup
 
-[Русская версия](README.ru.md)
+[Русская инструкция](README.ru.md)
 
-Use these scripts to reinstall an existing pair of modified NVIDIA CMP 90HX modules on x86_64 mmpOS. They expect kernel `7.3.7-mmp`, a working NVIDIA `610.43.03` driver with matching libraries and firmware, the NVIDIA Persistence Daemon unit, and initramfs-tools.
+Bought a CMP 90HX and already have mmpOS running? This guide walks you through checking your setup, installing two ready-to-use NVIDIA modules and returning to the stock driver if needed. Both files are included here.
 
-The [driver directory](drivers/610.43.03/7.3.7-mmp/) contains both modules and their SHA-256 checksums. See the [build notes](patches/README.md) for their origin and license information.
+## 1. Check your system
 
-## Installation
+Open a terminal **on the computer with the CMP 90HX**. If you are using another device, open a terminal there and connect with `ssh USER@RIG_ADDRESS`. Replace `USER` with your mmpOS username and `RIG_ADDRESS` with the rig's address. Once connected, the commands below run on the rig.
 
-1. Schedule a maintenance window and make sure you can reach a local or out-of-band console after reboot. Use this setup in headless mode. The configuration blacklists automatic loading by alias of `nvidia_modeset` and `nvidia_drm` systemwide. Explicit loading and dependency-driven loading can still use the stock graphics modules.
-2. Verify the included archive and stage the installation. These commands leave the live kernel and service processes running. The check with `--staged` inspects what the next module load would select from disk.
+```bash
+uname -m
+uname -r
+nvidia-smi --query-gpu=name,driver_version --format=csv,noheader
+```
 
-   ```bash
-   bash scripts/verify.sh --archive
-   sudo bash scripts/install.sh
-   bash scripts/verify.sh --staged
-   ```
-
-3. Reboot manually in the maintenance window, then run `bash scripts/verify.sh --running`. The current checkout has not been tested on a clean mmpOS installation.
-
-The installer compares the complete module vermagic with the stock modules, checks the NVIDIA driver version, verifies both checksums and validates the expected module metadata. It saves the selected stock modules, the original initramfs and affected files under `/var/lib/cmp90hx-unlock-mmpos/`. The original module tree and NVIDIA userspace are retained. The modified pair goes under `/lib/modules/7.3.7-mmp/updates/cmp-unlocked/`. Module-specific depmod overrides keep the stock copies available for rollback. The installer rebuilds the current kernel's initramfs so that an earlier copy does not take precedence at boot.
-
-The systemd drop-in inherits the existing daemon command, service account and runtime directory settings. The service is linked to `multi-user.target` and retries after a failure at five-second intervals. The change applies at the next service start. A repeat installation with identical files checks the existing installation and exits. A pre-existing manually managed overlay or conflicting configuration needs separate review before using the installer.
-
-## Removal and recovery
-
-Run `sudo bash scripts/uninstall.sh`. The script checks that the original modules still match their backups, restores prior configuration, removes the managed overlay files, rebuilds module metadata and the initramfs and checks that depmod resolves the original pair. Reboot manually to load the restored modules.
-
-If either operation is interrupted, run `sudo bash scripts/install.sh --recover` before rebooting. It restores the state immediately before the interrupted operation. The backups and transaction records are retained for inspection. If the stock files changed or disappeared, uninstall stops. From a working system or a recovery console, restore the original driver files for this exact kernel and driver version from a trusted backup. Compare the files against `original/*.module` and restore them to the corresponding paths recorded in `original/*.path` under the active backup before retrying uninstall. If the stock package itself is damaged, use matching mmpOS recovery media or the matching stock driver package.
-
-For a separate manual installation, first confirm a trusted stock pair under `/lib/modules/7.3.7-mmp/updates/nvidia-610/`. The rig's copies there matched the original backup. During a maintenance window, back up the manual overlay and its depmod, modprobe and persistence settings. Move the overlay and its depmod override outside the module and configuration trees. Restore the prior headless and systemd settings if they were added for that installation. Run `sudo depmod -a 7.3.7-mmp`, confirm that `modinfo -n nvidia` and `modinfo -n nvidia_uvm` resolve to the stock files, then run `sudo update-initramfs -u -k 7.3.7-mmp` and `sudo systemctl daemon-reload`. Reboot manually once those checks pass.
-
-## Checking the unlock
-
-| Module | Expected running SRCVERSION |
+| Command | What you should see |
 | --- | --- |
-| `nvidia` | `EE08AD8A0CBC3E4075F4D09` |
-| `nvidia_uvm` | `36A1D58C72E7593AA99A9E0` |
+| `uname -m` | `x86_64` |
+| `uname -r` | Exactly `7.3.7-mmp` |
+| `nvidia-smi` | CMP 90HX in the list and driver version `610.43.03` |
 
-`verify.sh --running` reads the versions of the loaded modules from sysfs, checks the service and queries GPU names, driver version and power with `nvidia-smi`. This identifies the loaded build. Confirm the performance effect using the same Pearl workload and accepted shares in the pool dashboard.
+If a version differs or `nvidia-smi` returns an error, stop here. The installer expects this exact stock NVIDIA driver to be working already, including its libraries, firmware and `nvidia-persistenced` service.
 
-Here are the Pearl results from the test rig. A later check confirmed that both modified modules were loaded and the NVIDIA Persistence Daemon was running.
+Choose a time when you can pause mining and reboot the machine. Make sure you can reach a local or management console if you lose SSH access. This build is for headless compute. Its graphics autoload settings affect all NVIDIA cards in the machine. The installer has not been tested on a clean mmpOS installation.
 
-| Pearl test | Result |
+## 2. Download the files
+
+In your mmpOS terminal, run the following commands.
+
+```bash
+cd ~
+git clone https://github.com/giperfast/cmp90hx-unlock-mmpos.git
+cd cmp90hx-unlock-mmpos
+```
+
+If Git is unavailable on the rig, choose **Code → Download ZIP** on the project page. Transfer the ZIP to the rig over SFTP and extract it there. Open the extracted folder in the terminal. It should contain `README.md` and the `scripts` directory.
+
+## 3. Check the files and install the modules
+
+First, verify the two downloaded modules.
+
+```bash
+bash scripts/verify.sh --archive
+```
+
+If you see `SHA-256 OK`, run the installer with administrator privileges.
+
+```bash
+sudo bash scripts/install.sh
+```
+
+The installer backs up the stock modules and affected settings, puts the modified modules in a separate directory and updates the files Linux uses when it boots. The stock driver stays on disk. The installer also configures the NVIDIA Persistence Daemon to retry if it fails. Loaded modules and running processes stay in place until you reboot.
+
+Once you see `Installation staged`, check which files the system will load.
+
+```bash
+bash scripts/verify.sh --staged
+```
+
+If you see an error, check the [troubleshooting table](#if-something-goes-wrong) first. Once you see `On-disk module selection OK`, reboot from the mmpOS dashboard or use the command below. Rebooting will close your SSH session.
+
+```bash
+sudo reboot
+```
+
+## 4. Make sure it works
+
+After rebooting, reconnect to mmpOS. If you downloaded the project with Git, use the commands below. If you extracted a ZIP, open your project folder and run the second command.
+
+```bash
+cd ~/cmp90hx-unlock-mmpos
+bash scripts/verify.sh --running
+```
+
+A successful check prints `Loaded SRCVERSION checks passed`. You will also see the GPU name, driver version and power readings. If the check reports that `nvidia_uvm` is missing and you have not started a GPU workload yet, start your usual miner or compute job and run the check again.
+
+To measure the result, run Pearl with the same settings you used before. Compare the hashrate and check that your pool is accepting shares.
+
+| Test on the working setup | Result |
 | --- | --- |
-| Before the unlock | 3.01 TH/s |
-| After the unlock at 250 W | About 86 TH/s |
-| After the unlock with a 180 W power limit | 71.64 TH/s |
-| Kryptex accepted shares | Confirmed |
-| Reboot and full power-off | Unlock persisted in both cases |
+| Pearl before installation | 3.01 TH/s |
+| Pearl after installation at 250 W | About 86 TH/s |
+| Pearl after installation with a 180 W limit | 71.64 TH/s |
+| Accepted shares in Kryptex | Confirmed |
+| Reboot and full power-off | The unlock persisted |
 
-## Compatibility
+These results are from one setup. Set your power limit and miner options separately.
 
-This release is tied to the exact kernel and NVIDIA driver above. Recheck both before every OS or driver upgrade. The full upstream-based build failed in `nvidia-drm-drv.c` because its DRM atomic callbacks and state helpers were incompatible with the headers for this kernel. The later build log shows successful linking of `nvidia.ko` and `nvidia-uvm.ko`. The two stock graphics modules were loaded during the SSH check. A graphical session has not been validated with the recovery installer. Secure Boot and module signature enforcement can prevent custom modules from loading. Use a kernel and trust configuration that supports your archived modules.
+## How to return to the stock driver
+
+From the project folder, run the removal script.
+
+```bash
+sudo bash scripts/uninstall.sh
+```
+
+Wait for `Original modules are selected on disk`, then reboot manually. After rebooting, run `nvidia-smi` to check that it sees the card. The driver version will still read `610.43.03` because only the two kernel modules were changed. Backups are kept under `/var/lib/cmp90hx-unlock-mmpos/`.
+
+## If something goes wrong
+
+| Message or symptom | What to do |
+| --- | --- |
+| `Kernel release`, `Driver reported by NVIDIA management library` or a `vermagic` error | Check the versions in step 1. `vermagic` is the module's compatibility label for a specific kernel build. |
+| `Archive SHA-256 manifest does not match` | Download the full repository again. Both `.ko.zst` files and `SHA256SUMS` must come from the same copy. |
+| `Unmanaged installation or configuration` | A previous manual install or configuration file already uses that path. Back up those files and restore the stock driver first. The installer cannot tell which changes belong to that setup. |
+| `A different archive is already installed` | Remove the previous version with `uninstall.sh` and reboot first. Then install the new copy using this guide. |
+| `An interrupted transaction exists` or `Rollback incomplete` | Run `sudo bash scripts/install.sh --recover` before rebooting. It restores the state before the interrupted install or removal. |
+| `Original changed or is missing` | Keep the backups and recover the stock modules from a trusted copy for the same kernel and driver versions. In `active/original/`, the `*.path` files record where each matching `*.module` file belongs. Then retry removal. |
+| The NVIDIA service fails to start after reboot | Check `systemctl status nvidia-persistenced.service --no-pager` for the cause. If Secure Boot or signature enforcement prevents the modules from loading, return to the stock driver. |
+
+If you already rebooted and SSH is unavailable, use a local or management console.
+
+<details>
+<summary>If you previously installed the modules manually</summary>
+
+Find the original modules and back up the old files and settings. The stock modules on the test rig were in `/lib/modules/7.3.7-mmp/updates/nvidia-610/`. The removal script is intended for installations made with this repository.
+
+Move the old modified modules and their priority rule out of the system module and configuration directories. Restore the graphics module and NVIDIA service settings if you changed them for the old install. Then rebuild the module index and check which files Linux will load.
+
+```bash
+sudo depmod -a 7.3.7-mmp
+modinfo -n nvidia
+modinfo -n nvidia_uvm
+```
+
+If both paths point to the stock modules, rebuild the boot image and reload the service configuration.
+
+```bash
+sudo update-initramfs -u -k 7.3.7-mmp
+sudo systemctl daemon-reload
+```
+
+After both commands succeed, reboot manually.
+
+</details>
+
+## More about the files
+
+- [Modules and SHA-256 checksums](drivers/610.43.03/7.3.7-mmp/README.md)
+- [How the modules were built and why this setup is for compute](patches/README.md#english)
