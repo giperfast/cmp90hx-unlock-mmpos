@@ -4,6 +4,8 @@
 
 Bought a CMP 90HX and already have mmpOS running? This guide walks you through checking your setup, installing two ready-to-use NVIDIA modules and returning to the stock driver if needed. Both files are included here.
 
+This build uses the CMP 90HX unlock from PeakMiner, adapted for mmpOS with kernel `7.3.7-mmp`.
+
 ## 1. Check your system
 
 Open a terminal **on the computer with the CMP 90HX**. If you are using another device, open a terminal there and connect with `ssh USER@RIG_ADDRESS`. Replace `USER` with your mmpOS username and `RIG_ADDRESS` with the rig's address. Once connected, the commands below run on the rig.
